@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeskControl — Беспроводной пульт управления ПК со смартфона</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Google Sans"', '"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"Google Sans Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace']
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#2563eb',
+              hover: '#1d4ed8',
+              soft: '#f4f8ff',
+              container: '#e6f0ff',
+              border: 'rgba(37, 99, 235, 0.16)'
+            }
+          },
+          borderRadius: {
+            '3xl': '24px',
+            '4xl': '28px'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      font-family: 'Google Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: #ffffff;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(37, 99, 235, 0.14);
+      box-shadow: 0 10px 30px rgba(37, 99, 235, 0.08);
+    }
+
+    .hero-glow {
+      background: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.09) 0%, rgba(244, 248, 255, 0.4) 45%, rgba(255, 255, 255, 0) 75%);
+    }
+
+    .m3-card {
+      background: #f4f8ff;
+      border: 1px solid rgba(37, 99, 235, 0.16);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .m3-card:hover {
+      transform: translateY(-3px);
+      background: #eef5ff;
+      box-shadow: 0 14px 32px rgba(37, 99, 235, 0.09);
+    }
+
+    .phone-frame {
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14), 0 0 0 8px #0f172a;
+    }
+
+    .pc-frame {
+      box-shadow: 0 24px 60px rgba(37, 99, 235, 0.12), 0 0 0 1px rgba(37, 99, 235, 0.18);
+    }
+
+    .sheet-transition {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    /* Тонкий скроллбар для логов */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(37, 99, 235, 0.25);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Плавающая верхняя навигация -->
+  <header class="fixed top-4 left-0 right-0 z-50 px-4">
+    <nav class="glass-nav max-w-5xl mx-auto rounded-full px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="w-10 h-10 rounded-2xl bg-brand text-white flex items-center justify-center shadow-md shadow-blue-600/25 group-hover:scale-105 transition-transform">
+          <span class="material-symbols-rounded text-[22px]">devices</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-bold text-[17px] leading-none tracking-tight text-slate-900">DeskControl</span>
+          <span class="text-[11px] font-medium text-blue-600 mt-0.5">Studio & Mobile</span>
+        </div>
+      </a>
+
+      <div class="hidden md:flex items-center gap-7 text-[14px] font-medium text-slate-600">
+        <a href="#features" class="hover:text-brand transition-colors">Возможности</a>
+        <a href="#demo" class="hover:text-brand transition-colors">Интерактивное демо</a>
+        <a href="#plugins" class="hover:text-brand transition-colors">Плагины и SDK</a>
+        <a href="#download" class="hover:text-brand transition-colors">Скачать</a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="#download" class="bg-brand hover:bg-brand-hover text-white text-[14px] font-bold px-5 py-2.5 rounded-full inline-flex items-center gap-2 shadow-md shadow-blue-600/25 active:scale-95 transition-all">
+          <span class="material-symbols-rounded text-[18px]">download</span>
+          <span>Скачать</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero-glow pt-32 pb-16 sm:pt-40 sm:pb-24 px-4">
+    <div class="max-w-5xl mx-auto text-center flex flex-col items-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-container border border-brand-border text-brand-hover text-[13px] font-bold mb-6">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Версия 1.6.0 · Бесплатно и без облачных подписок</span>
+      </div>
+
+      <h1 class="text-4xl sm:text-6xl font-bold tracking-tight text-slate-900 max-w-3xl leading-[1.12]">
+        Управляй компьютером со смартфона в одно касание
+      </h1>
+
+      <p class="mt-5 text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
+        Запускай игры и программы, передавай ID или текст через модули ввода, смотри трансляцию экрана ПК и подключай Python-плагины по локальной сети с мгновенной связкой по QR и PIN.
+      </p>
+
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5 w-full sm:w-auto">
+        <a href="#download" class="w-full sm:w-auto bg-brand hover:bg-brand-hover text-white font-bold text-[15px] px-7 py-4 rounded-full inline-flex items-center justify-center gap-2.5 shadow-lg shadow-blue-600/25 active:scale-95 transition-all">
+          <span class="material-symbols-rounded text-[21px]">desktop_windows</span>
+          <span>Скачать для Windows</span>
+        </a>
+        <a href="#demo" class="w-full sm:w-auto bg-brand-soft hover:bg-brand-container text-brand-hover border border-brand-border font-bold text-[15px] px-7 py-4 rounded-full inline-flex items-center justify-center gap-2.5 active:scale-95 transition-all">
+          <span class="material-symbols-rounded text-[21px]">touch_app</span>
+          <span>Интерактивное демо пульта</span>
+        </a>
+      </div>
+
+      <!-- Быстрые характеристики -->
+      <div class="mt-10 flex flex-wrap items-center justify-center gap-x-7 gap-y-2 text-[13px] font-medium text-slate-500">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="material-symbols-rounded text-[18px] text-brand">bolt</span>
+          Локальный WebSocket (&lt;5 мс)
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="material-symbols-rounded text-[18px] text-brand">qr_code_2</span>
+          Авторизация по QR и 6-значному PIN
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="material-symbols-rounded text-[18px] text-brand">extension</span>
+          Открытый формат .cntrlplugin (Python)
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Интерактивное демо ПК + Смартфон -->
+  <section id="demo" class="py-12 sm:py-20 px-4">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-[13px] font-bold uppercase tracking-wider text-brand">Живой симулятор</span>
+        <h2 class="text-2xl sm:text-4xl font-bold text-slate-900 mt-1.5">Попробуй пульт прямо сейчас</h2>
+        <p class="text-slate-600 text-[15px] mt-2.5">
+          Нажимай на плитки в макете смартфона справа — модули типа <code class="px-1.5 py-0.5 rounded bg-brand-container text-brand-hover font-mono text-[13px]">input</code> откроют нижнее окно ввода ID или названия, а ПК мгновенно выполнит команду в логе.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <!-- Макет окна DeskControl Studio (ПК) -->
+        <div class="lg:col-span-7 pc-frame bg-white rounded-4xl overflow-hidden border border-brand-border">
+          <!-- Заголовок окна -->
+          <div class="bg-brand-soft border-b border-brand-border px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+              <span class="ml-2 text-[13px] font-bold text-slate-700">DeskControl Studio — ПК Сервер</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[12px] font-bold border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>WS :8765 Активен</span>
+            </div>
+          </div>
+
+          <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-5 bg-white">
+            <!-- Левая колонка ПК: QR и код -->
+            <div class="sm:col-span-5 bg-brand-soft rounded-3xl p-4 border border-brand-border flex flex-col items-center text-center gap-3">
+              <div class="w-full flex items-center justify-between text-[12px] text-slate-500 font-medium">
+                <span>Код связки</span>
+                <button id="demoRegenPinBtn" type="button" class="text-brand hover:text-brand-hover font-bold inline-flex items-center gap-1 cursor-pointer" title="Сгенерировать новый PIN">
+                  <span class="material-symbols-rounded text-[16px]">refresh</span>
+                  PIN
+                </button>
+              </div>
+
+              <!-- Стилизованный SVG QR-код -->
+              <div class="bg-brand p-2.5 rounded-2xl shadow-md shadow-blue-600/20">
+                <div class="bg-white p-2 rounded-xl">
+                  <svg viewBox="0 0 100 100" class="w-28 h-28 text-brand-hover" fill="currentColor">
+                    <rect x="8" y="8" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="6"/>
+                    <rect x="15" y="15" width="12" height="12" rx="2"/>
+                    <rect x="66" y="8" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="6"/>
+                    <rect x="73" y="15" width="12" height="12" rx="2"/>
+                    <rect x="8" y="66" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="6"/>
+                    <rect x="15" y="73" width="12" height="12" rx="2"/>
+                    <rect x="44" y="10" width="6" height="6"/><rect x="52" y="18" width="6" height="14"/>
+                    <rect x="42" y="34" width="14" height="6"/><rect x="10" y="44" width="14" height="6"/>
+                    <rect x="30" y="44" width="8" height="14"/><rect x="46" y="48" width="12" height="12" rx="2"/>
+                    <rect x="66" y="44" width="10" height="6"/><rect x="82" y="44" width="10" height="14"/>
+                    <rect x="44" y="68" width="6" height="12"/><rect x="56" y="66" width="14" height="6"/>
+                    <rect x="66" y="78" width="12" height="14"/><rect x="84" y="72" width="8" height="20"/>
+                  </svg>
+                </div>
+              </div>
+
+              <div id="demoConnectCode" class="font-mono text-[12px] font-bold text-brand-hover bg-brand-container px-3 py-1.5 rounded-xl w-full truncate">
+                C1-c0a80125-8765-482910
+              </div>
+              <div class="text-[11.5px] text-slate-500">192.168.1.37 (Wi-Fi / LAN)</div>
+            </div>
+
+            <!-- Правая колонка ПК: Активные модули и Логи -->
+            <div class="sm:col-span-7 flex flex-col justify-between gap-4">
+              <div>
+                <div class="text-[13px] font-bold text-slate-800 mb-2.5">Активные модули на пульте</div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="bg-brand-soft border border-brand-border rounded-2xl p-3">
+                    <div class="flex items-center justify-between">
+                      <span class="material-symbols-rounded text-brand text-[20px]">sports_esports</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-container text-brand-hover">INPUT</span>
+                    </div>
+                    <div class="text-[13px] font-bold text-slate-900 mt-1.5">Steam AppID</div>
+                    <div class="text-[11px] text-slate-500">steam_control</div>
+                  </div>
+
+                  <div class="bg-brand-soft border border-brand-border rounded-2xl p-3">
+                    <div class="flex items-center justify-between">
+                      <span class="material-symbols-rounded text-brand text-[20px]">search</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-container text-brand-hover">INPUT</span>
+                    </div>
+                    <div class="text-[13px] font-bold text-slate-900 mt-1.5">Поиск в Steam</div>
+                    <div class="text-[11px] text-slate-500">steam_control</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Живой терминал логов ПК -->
+              <div class="bg-brand-soft border border-brand-border rounded-3xl p-3.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[12px] font-bold text-slate-700">Логи выполнения ПК</span>
+                  <button id="demoClearLogsBtn" type="button" class="text-[11px] font-bold text-brand hover:underline cursor-pointer">Очистить</button>
+                </div>
+                <div id="demoPcLogBox" class="thin-scroll bg-white border border-brand-border rounded-2xl p-3 h-36 overflow-y-auto font-mono text-[11.5px] flex flex-col gap-1.5">
+                  <div class="text-slate-500">[17:30:01] [Сервер] Подключен смартфон (192.168.1.44)</div>
+                  <div class="text-emerald-700">[17:30:02] [SYNC] Синхронизировано 4 кнопки пульта</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Интерактивный макет смартфона (DeskControl Mobile) -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="phone-frame relative w-[330px] sm:w-[350px] h-[620px] bg-white rounded-[40px] overflow-hidden flex flex-col justify-between p-4">
+            <!-- Верхняя строка статуса телефона -->
+            <div>
+              <div class="w-24 h-5 bg-slate-900 rounded-full mx-auto mb-3"></div>
+              <div class="bg-brand-soft border border-brand-border rounded-3xl p-3 flex items-center justify-between">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-brand-border text-brand-hover text-[12px] font-bold">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span>Подключено (ПК)</span>
+                </div>
+                <span class="text-[11px] font-mono font-bold text-slate-500">WS OK</span>
+              </div>
+
+              <!-- Превью трансляции экрана (появляется при нажатии "Экран ПК") -->
+              <div id="demoMobileStreamCard" class="hidden mt-3 bg-brand-soft border border-blue-300 rounded-2xl p-2.5">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11.5px] font-bold text-brand inline-flex items-center gap-1">
+                    <span class="material-symbols-rounded text-[15px]">cast</span>
+                    Трансляция экрана ПК
+                  </span>
+                  <button id="demoCloseStreamBtn" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer">Скрыть</button>
+                </div>
+                <div class="bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl p-3 text-white flex items-center justify-between">
+                  <div>
+                    <div class="text-[12px] font-bold">Рабочий стол Windows</div>
+                    <div class="text-[10.5px] text-blue-100">1920×1080 · Live JPEG Stream</div>
+                  </div>
+                  <span class="material-symbols-rounded text-[28px] opacity-90">monitoring</span>
+                </div>
+              </div>
+
+              <!-- Сетка кнопок пульта -->
+              <div class="grid grid-cols-2 gap-2.5 mt-3">
+                <button type="button" data-demo-action="steam_launch" class="demo-tile bg-brand-soft hover:bg-brand-container border border-brand-border rounded-3xl p-3.5 text-left flex flex-col justify-between min-h-[106px] active:scale-95 transition-all cursor-pointer">
+                  <div class="w-full flex items-center justify-between">
+                    <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm">
+                      <span class="material-symbols-rounded text-[20px]">sports_esports</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-container text-brand-hover border border-brand-border">ВВОД</span>
+                  </div>
+                  <div class="mt-2">
+                    <div class="text-[13.5px] font-bold text-slate-900 leading-tight">Игра по AppID</div>
+                    <div class="text-[10.5px] text-slate-500 mt-0.5">[GAMES] Steam Control</div>
+                  </div>
+                </button>
+
+                <button type="button" data-demo-action="steam_search" class="demo-tile bg-brand-soft hover:bg-brand-container border border-brand-border rounded-3xl p-3.5 text-left flex flex-col justify-between min-h-[106px] active:scale-95 transition-all cursor-pointer">
+                  <div class="w-full flex items-center justify-between">
+                    <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm">
+                      <span class="material-symbols-rounded text-[20px]">search</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-container text-brand-hover border border-brand-border">ВВОД</span>
+                  </div>
+                  <div class="mt-2">
+                    <div class="text-[13.5px] font-bold text-slate-900 leading-tight">Поиск в Steam</div>
+                    <div class="text-[10.5px] text-slate-500 mt-0.5">[GAMES] Steam Control</div>
+                  </div>
+                </button>
+
+                <button type="button" data-demo-action="screen_stream" class="demo-tile bg-brand-soft hover:bg-brand-container border border-brand-border rounded-3xl p-3.5 text-left flex flex-col justify-between min-h-[106px] active:scale-95 transition-all cursor-pointer">
+                  <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm">
+                    <span class="material-symbols-rounded text-[20px]">cast</span>
+                  </div>
+                  <div class="mt-2">
+                    <div class="text-[13.5px] font-bold text-slate-900 leading-tight">Экран ПК</div>
+                    <div class="text-[10.5px] text-slate-500 mt-0.5">[MEDIA] Screen Stream</div>
+                  </div>
+                </button>
+
+                <button type="button" data-demo-action="notepad" class="demo-tile bg-brand-soft hover:bg-brand-container border border-brand-border rounded-3xl p-3.5 text-left flex flex-col justify-between min-h-[106px] active:scale-95 transition-all cursor-pointer">
+                  <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shadow-sm">
+                    <span class="material-symbols-rounded text-[20px]">edit_note</span>
+                  </div>
+                  <div class="mt-2">
+                    <div class="text-[13.5px] font-bold text-slate-900 leading-tight">Блокнот</div>
+                    <div class="text-[10.5px] text-slate-500 mt-0.5">[SYSTEM] CMD</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Нижняя навигация телефона -->
+            <div class="bg-brand-soft border border-brand-border rounded-3xl p-1.5 grid grid-cols-2 gap-1.5">
+              <div class="bg-brand text-white rounded-2xl py-2.5 text-[12.5px] font-bold flex items-center justify-center gap-1.5 shadow-sm">
+                <span class="material-symbols-rounded text-[18px]">grid_view</span>
+                <span>Пульт</span>
+              </div>
+              <div class="text-slate-600 rounded-2xl py-2.5 text-[12.5px] font-bold flex items-center justify-center gap-1.5">
+                <span class="material-symbols-rounded text-[18px]">settings</span>
+                <span>Настройки</span>
+              </div>
+            </div>
+
+            <!-- Нижняя шторка ввода (Bottom Sheet) внутри телефона -->
+            <div id="demoPhoneSheetBackdrop" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-end z-20">
+              <div class="w-full bg-white rounded-t-3xl p-4 border-t border-brand-border shadow-2xl">
+                <div class="w-10 h-1 rounded-full bg-blue-200 mx-auto mb-3"></div>
+                <div id="demoSheetTitle" class="text-[15px] font-bold text-slate-900">Запуск игры в Steam</div>
+                <div id="demoSheetDesc" class="text-[12px] text-slate-500 mt-1 mb-3">Введите числовой AppID (например: 730 для CS2)</div>
+                <input id="demoSheetInput" type="text" value="730" placeholder="Например: 730" class="w-full h-11 rounded-2xl border border-brand-border bg-brand-soft px-3.5 text-[14px] text-slate-900 outline-none focus:border-brand" />
+                <div class="grid grid-cols-2 gap-2 mt-3">
+                  <button id="demoSheetCancelBtn" type="button" class="h-10 rounded-2xl bg-brand-container text-brand-hover font-bold text-[13px] cursor-pointer">Отмена</button>
+                  <button id="demoSheetSubmitBtn" type="button" class="h-10 rounded-2xl bg-brand text-white font-bold text-[13px] cursor-pointer">Отправить</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ключевые возможности -->
+  <section id="features" class="py-16 sm:py-24 px-4 bg-brand-soft/60 border-y border-brand-border">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <span class="text-[13px] font-bold uppercase tracking-wider text-brand">Архитектура</span>
+        <h2 class="text-2xl sm:text-4xl font-bold text-slate-900 mt-1.5">Всё необходимое для полного контроля ПК</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="m3-card bg-white rounded-4xl p-7">
+          <div class="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center shadow-md shadow-blue-600/20 mb-5">
+            <span class="material-symbols-rounded text-[26px]">qr_code_scanner</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900">Связка по QR и 6-значному PIN</h3>
+          <p class="text-slate-600 text-[14.5px] leading-relaxed mt-2.5">
+            Компактный код подключения формата <code class="font-mono text-[13px] bg-brand-soft px-1.5 py-0.5 rounded text-brand-hover">C1-hexIP-port-pin</code> кодирует локальный адрес и защитный PIN. Никаких внешних серверов и регистрации.
+          </p>
+        </div>
+
+        <div class="m3-card bg-white rounded-4xl p-7">
+          <div class="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center shadow-md shadow-blue-600/20 mb-5">
+            <span class="material-symbols-rounded text-[26px]">edit_square</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900">Умные модули ввода (type: input)</h3>
+          <p class="text-slate-600 text-[14.5px] leading-relaxed mt-2.5">
+            Нажатие на плитку открывает на телефоне удобное окно ввода ID или текста. Значение автоматически подставляется в <code class="font-mono text-[13px] bg-brand-soft px-1.5 py-0.5 rounded text-brand-hover">{value}</code> и переменную <code class="font-mono text-[13px] bg-brand-soft px-1.5 py-0.5 rounded text-brand-hover">DC_INPUT_VALUE</code>.
+          </p>
+        </div>
+
+        <div class="m3-card bg-white rounded-4xl p-7">
+          <div class="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center shadow-md shadow-blue-600/20 mb-5">
+            <span class="material-symbols-rounded text-[26px]">extension</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900">Python-плагины и каталог ТГК</h3>
+          <p class="text-slate-600 text-[14.5px] leading-relaxed mt-2.5">
+            Пишите собственные модули на Python с <code class="font-mono text-[13px] bg-brand-soft px-1.5 py-0.5 rounded text-brand-hover">manifest.json</code>, упаковывайте в <code class="font-mono text-[13px] bg-brand-soft px-1.5 py-0.5 rounded text-brand-hover">.cntrlplugin</code> в один клик или устанавливайте готовые плагины прямо из Telegram-канала.
+          </p>
+        </div>
+
+        <div class="m3-card bg-white rounded-4xl p-7">
+          <div class="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center shadow-md shadow-blue-600/20 mb-5">
+            <span class="material-symbols-rounded text-[26px]">cast_connected</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900">Трансляция экрана и живые логи</h3>
+          <p class="text-slate-600 text-[14.5px] leading-relaxed mt-2.5">
+            Смотрите изображение с монитора компьютера прямо в мобильном клиенте и отслеживайте вывод <code class="font-mono text-[13px] bg-brand-soft px-1.5 py-0.5 rounded text-brand-hover">stdout/stderr</code> каждого скрипта в реальном времени.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Плагины и SDK -->
+  <section id="plugins" class="py-16 sm:py-24 px-4">
+    <div class="max-w-5xl mx-auto">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <div>
+          <span class="text-[13px] font-bold uppercase tracking-wider text-brand">Расширяемость</span>
+          <h2 class="text-2xl sm:text-4xl font-bold text-slate-900 mt-1.5">Готовые плагины и открытый SDK</h2>
+          <p class="text-slate-600 text-[15px] mt-2 max-w-xl">
+            Каждый плагин состоит всего из двух файлов: <code class="font-mono text-[13px] bg-brand-soft px-1.5 py-0.5 rounded text-brand-hover">manifest.json</code> и <code class="font-mono text-[13px] bg-brand-soft px-1.5 py-0.5 rounded text-brand-hover">main.py</code>.
+          </p>
+        </div>
+        <button id="downloadManifestSampleBtn" type="button" class="bg-brand-container hover:bg-blue-200/70 text-brand-hover font-bold text-[14px] px-5 py-3 rounded-full inline-flex items-center gap-2 self-start md:self-auto cursor-pointer transition-colors">
+          <span class="material-symbols-rounded text-[19px]">code</span>
+          <span>Скачать шаблон manifest.json</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Список карточек плагинов -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="m3-card rounded-3xl p-5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-brand text-white flex items-center justify-center">
+                  <span class="material-symbols-rounded">sports_esports</span>
+                </div>
+                <div>
+                  <div class="font-bold text-slate-900 text-[15px]">Steam Control</div>
+                  <div class="text-[12px] text-brand-hover font-semibold">Категория: GAMES · v1.0.0</div>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-brand-border text-slate-600">type: input</span>
+            </div>
+            <p class="text-[13.5px] text-slate-600 mt-3 leading-relaxed">
+              Запускает игры по числовому AppID (<code class="font-mono text-[12px]">steam://rungameid/730</code>) и выполняет поиск по каталогу Steam.
+            </p>
+          </div>
+
+          <div class="m3-card rounded-3xl p-5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-brand text-white flex items-center justify-center">
+                  <span class="material-symbols-rounded">cast</span>
+                </div>
+                <div>
+                  <div class="font-bold text-slate-900 text-[15px]">Screen Stream</div>
+                  <div class="text-[12px] text-brand-hover font-semibold">Категория: MEDIA · v1.2.0</div>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-brand-border text-slate-600">Live Frame</span>
+            </div>
+            <p class="text-[13.5px] text-slate-600 mt-3 leading-relaxed">
+              Захватывает экран ПК и транслирует кадры напрямую в мобильный интерфейс по WebSocket без сторонних сервисов.
+            </p>
+          </div>
+
+          <div class="m3-card rounded-3xl p-5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-brand text-white flex items-center justify-center">
+                  <span class="material-symbols-rounded">terminal</span>
+                </div>
+                <div>
+                  <div class="font-bold text-slate-900 text-[15px]">System & CMD</div>
+                  <div class="text-[12px] text-brand-hover font-semibold">Категория: SYSTEM · Встроено</div>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-brand-border text-slate-600">Built-in</span>
+            </div>
+            <p class="text-[13.5px] text-slate-600 mt-3 leading-relaxed">
+              Быстрое создание кнопок для запуска любых <code class="font-mono text-[12px]">.exe</code>, скриптов и системных команд Windows за 5 секунд.
+            </p>
+          </div>
+        </div>
+
+        <!-- Блок с примером manifest.json -->
+        <div class="lg:col-span-7 bg-slate-900 text-slate-100 rounded-4xl p-6 flex flex-col justify-between shadow-xl">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3.5 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-rounded text-blue-400 text-[20px]">data_object</span>
+              <span class="font-mono text-[13px] font-bold text-slate-200">plugins/steam_control/manifest.json</span>
+            </div>
+            <button id="copyManifestBtn" type="button" class="text-[12px] font-bold bg-slate-800 hover:bg-slate-700 text-blue-300 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <span class="material-symbols-rounded text-[15px]">content_copy</span>
+              <span>Копировать</span>
+            </button>
+          </div>
+
+          <pre id="manifestCodeBlock" class="thin-scroll font-mono text-[12.5px] leading-relaxed text-blue-100 overflow-x-auto"><code>{
+  "id": "steam_control",
+  "name": "Steam Control",
+  "version": "1.0.0",
+  "author": "DeskControl",
+  "category": "games",
+  "modules": [
+    {
+      "id": "launch_app",
+      "type": "input",
+      "label": "Запустить игру по AppID",
+      "icon": "sports_esports",
+      "color": "#2563eb",
+      "inputTitle": "Запуск игры в Steam",
+      "inputPlaceholder": "Например: 730",
+      "args": ["launch", "{value}"]
+    }
+  ]
+}</code></pre>
+
+          <div class="mt-4 pt-3.5 border-t border-slate-800 flex items-center justify-between text-[12px] text-slate-400">
+            <span>Поддержка Python 3.8+ · Передача через args и DC_INPUT_VALUE</span>
+            <span class="text-blue-400 font-bold">.cntrlplugin</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Центр загрузки -->
+  <section id="download" class="py-16 sm:py-24 px-4 bg-brand-soft/80 border-t border-brand-border">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <span class="text-[13px] font-bold uppercase tracking-wider text-brand">Загрузка</span>
+        <h2 class="text-2xl sm:text-4xl font-bold text-slate-900 mt-1.5">Скачать DeskControl v1.6.0</h2>
+        <p class="text-slate-600 text-[15px] mt-2.5">
+          Выберите удобный формат для компьютера на Windows и подключите смартфон по локальной сети Wi-Fi.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Карточка 1: Setup -->
+        <div class="bg-white rounded-4xl p-7 border-2 border-brand shadow-xl shadow-blue-600/10 flex flex-col justify-between relative">
+          <div class="absolute -top-3.5 right-6 bg-brand text-white text-[11px] font-bold px-3.5 py-1 rounded-full shadow">
+            Рекомендуется
+          </div>
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center mb-5 shadow-md shadow-blue-600/20">
+              <span class="material-symbols-rounded text-[26px]">install_desktop</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900">DeskControl Setup</h3>
+            <div class="text-[13px] font-bold text-brand mt-1">Windows 10 / 11 (x64) · NSIS</div>
+            <p class="text-[14px] text-slate-600 mt-3 leading-relaxed">
+              Полноценный установщик в один файл. Автоматически создаёт ярлыки на рабочем столе и в меню «Пуск», хранит настройки в <code class="font-mono text-[12px]">AppData</code>.
+            </p>
+            <ul class="mt-4 space-y-2 text-[13px] text-slate-600">
+              <li class="flex items-center gap-2">
+                <span class="material-symbols-rounded text-emerald-600 text-[18px]">check_circle</span>
+                Файл: <span class="font-mono font-semibold">DeskControl-Setup-1.6.0.exe</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <span class="material-symbols-rounded text-emerald-600 text-[18px]">check_circle</span>
+                Встроенные плагины в комплекте
+              </li>
+            </ul>
+          </div>
+
+          <button type="button" data-download-type="setup" class="download-trigger mt-7 w-full bg-brand hover:bg-brand-hover text-white font-bold text-[14.5px] py-3.5 px-5 rounded-full inline-flex items-center justify-center gap-2 shadow-md shadow-blue-600/25 active:scale-95 transition-all cursor-pointer">
+            <span class="material-symbols-rounded text-[20px]">download</span>
+            <span>Скачать Setup (.exe)</span>
+          </button>
+        </div>
+
+        <!-- Карточка 2: Portable -->
+        <div class="bg-white rounded-4xl p-7 border border-brand-border shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-brand-container text-brand-hover flex items-center justify-center mb-5">
+              <span class="material-symbols-rounded text-[26px]">folder_zip</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900">DeskControl Portable</h3>
+            <div class="text-[13px] font-bold text-slate-500 mt-1">Windows 10 / 11 (x64) · Без установки</div>
+            <p class="text-[14px] text-slate-600 mt-3 leading-relaxed">
+              Один автономный исполняемый файл. Запускается сразу без установки в систему — удобно носить на флешке или запускать из любой папки.
+            </p>
+            <ul class="mt-4 space-y-2 text-[13px] text-slate-600">
+              <li class="flex items-center gap-2">
+                <span class="material-symbols-rounded text-brand text-[18px]">check_circle</span>
+                Файл: <span class="font-mono font-semibold">DeskControl-1.6.0-Portable.exe</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <span class="material-symbols-rounded text-brand text-[18px]">check_circle</span>
+                Не требует прав администратора
+              </li>
+            </ul>
+          </div>
+
+          <button type="button" data-download-type="portable" class="download-trigger mt-7 w-full bg-brand-soft hover:bg-brand-container text-brand-hover border border-brand-border font-bold text-[14.5px] py-3.5 px-5 rounded-full inline-flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer">
+            <span class="material-symbols-rounded text-[20px]">download</span>
+            <span>Скачать Portable (.exe)</span>
+          </button>
+        </div>
+
+        <!-- Карточка 3: Mobile & Plugins -->
+        <div class="bg-white rounded-4xl p-7 border border-brand-border shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-brand-container text-brand-hover flex items-center justify-center mb-5">
+              <span class="material-symbols-rounded text-[26px]">smartphone</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900">Мобильный клиент</h3>
+            <div class="text-[13px] font-bold text-slate-500 mt-1">Android / iOS · Web / PWA</div>
+            <p class="text-[14px] text-slate-600 mt-3 leading-relaxed">
+              Откройте <code class="font-mono text-[12px]">mobile/index.html</code> в браузере телефона или добавьте на экран «Домой» как приложение со встроенным QR-сканером.
+            </p>
+            <ul class="mt-4 space-y-2 text-[13px] text-slate-600">
+              <li class="flex items-center gap-2">
+                <span class="material-symbols-rounded text-brand text-[18px]">check_circle</span>
+                Каталог плагинов: <span class="font-bold text-brand-hover">@cntrl_plugins</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <span class="material-symbols-rounded text-brand text-[18px]">check_circle</span>
+                Работает без интернета по Wi-Fi
+              </li>
+            </ul>
+          </div>
+
+          <button type="button" data-download-type="mobile" class="download-trigger mt-7 w-full bg-brand-soft hover:bg-brand-container text-brand-hover border border-brand-border font-bold text-[14.5px] py-3.5 px-5 rounded-full inline-flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer">
+            <span class="material-symbols-rounded text-[20px]">qr_code_2</span>
+            <span>Открыть клиент и ТГК</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Короткая памятка из 3 шагов -->
+      <div class="mt-12 bg-white rounded-4xl p-6 sm:p-8 border border-brand-border grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="flex items-start gap-3.5">
+          <div class="w-8 h-8 rounded-full bg-brand text-white font-bold text-[14px] flex items-center justify-center shrink-0">1</div>
+          <div>
+            <div class="font-bold text-slate-900 text-[15px]">Запустите сервер на ПК</div>
+            <p class="text-[13px] text-slate-600 mt-1">Откройте DeskControl Studio — приложение автоматически подберёт IP в локальной сети и создаст QR-код.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3.5">
+          <div class="w-8 h-8 rounded-full bg-brand text-white font-bold text-[14px] flex items-center justify-center shrink-0">2</div>
+          <div>
+            <div class="font-bold text-slate-900 text-[15px]">Отсканируйте QR-код</div>
+            <p class="text-[13px] text-slate-600 mt-1">Нажмите на значок камеры в мобильном клиенте — соединение и авторизация по PIN пройдут за секунду.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3.5">
+          <div class="w-8 h-8 rounded-full bg-brand text-white font-bold text-[14px] flex items-center justify-center shrink-0">3</div>
+          <div>
+            <div class="font-bold text-slate-900 text-[15px]">Управляйте и расширяйте</div>
+            <p class="text-[13px] text-slate-600 mt-1">Добавляйте кнопки из библиотеки модулей, запускайте игры Steam по AppID или ставьте плагины из ТГК.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-brand-border py-10 px-4">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-[13.5px] text-slate-500">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-brand text-white flex items-center justify-center">
+          <span class="material-symbols-rounded text-[18px]">devices</span>
+        </div>
+        <span class="font-bold text-slate-900">DeskControl</span>
+        <span>· v1.6.0</span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-6 font-medium">
+        <a href="#features" class="hover:text-brand transition-colors">Возможности</a>
+        <a href="#plugins" class="hover:text-brand transition-colors">Документация SDK</a>
+        <a href="https://t.me/s/cntrl_plugins" target="_blank" rel="noopener noreferrer" class="hover:text-brand transition-colors inline-flex items-center gap-1">
+          <span>Telegram @cntrl_plugins</span>
+          <span class="material-symbols-rounded text-[15px]">open_in_new</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Модальное окно загрузки -->
+  <div id="downloadModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-4xl max-w-md w-full p-6 sm:p-7 border border-brand-border shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="inline-flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-brand text-white flex items-center justify-center">
+            <span id="modalIcon" class="material-symbols-rounded">download</span>
+          </div>
+          <div>
+            <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Загрузка DeskControl</h3>
+            <div id="modalSubtitle" class="text-[12px] text-brand-hover font-semibold">Версия 1.6.0 · Windows x64</div>
+          </div>
+        </div>
+        <button id="closeDownloadModalBtn" type="button" class="w-9 h-9 rounded-full bg-brand-soft hover:bg-brand-container text-slate-600 flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-rounded text-[20px]">close</span>
+        </button>
+      </div>
+
+      <p id="modalDesc" class="text-[14px] text-slate-600 leading-relaxed mb-5"></p>
+
+      <div class="bg-brand-soft border border-brand-border rounded-2xl p-3.5 mb-5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-500 font-medium">Имя файла / адрес</div>
+          <div id="modalFileName" class="font-mono text-[13px] font-bold text-slate-900 truncate">DeskControl-Setup-1.6.0.exe</div>
+        </div>
+        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 shrink-0">Готово</span>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <a id="modalPrimaryLink" href="#" class="w-full bg-brand hover:bg-brand-hover text-white font-bold text-[14px] py-3.5 px-5 rounded-full inline-flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 transition-all">
+          <span class="material-symbols-rounded text-[19px]">download</span>
+          <span id="modalPrimaryBtnText">Скачать с основного зеркала</span>
+        </a>
+        <a href="https://t.me/s/cntrl_plugins" target="_blank" rel="noopener noreferrer" class="w-full bg-brand-soft hover:bg-brand-container text-brand-hover border border-brand-border font-bold text-[13.5px] py-3 px-5 rounded-full inline-flex items-center justify-center gap-2 transition-colors">
+          <span class="material-symbols-rounded text-[18px]">send</span>
+          <span>Зеркало и плагины в Telegram (@cntrl_plugins)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Уведомление Toast -->
+  <div id="siteToast" class="fixed bottom-5 right-5 z-50 bg-brand text-white text-[13.5px] font-bold px-5 py-3 rounded-full shadow-lg shadow-blue-600/30 opacity-0 translate-y-4 pointer-events-none transition-all duration-200"></div>
+
+  <script>
+    // Настройка ссылок на релизы (укажите актуальные URL ваших сборок на GitHub Releases / сервере)
+    const DOWNLOAD_LINKS = {
+      setup: {
+        title: 'DeskControl Setup (Windows)',
+        subtitle: 'Установщик NSIS · Windows 10/11 (x64)',
+        icon: 'install_desktop',
+        fileName: 'DeskControl-Setup-1.6.0.exe',
+        desc: 'После скачивания запустите установщик. Если Windows SmartScreen покажет предупреждение для нового сертификата, нажмите «Подробнее» → «Выполнить в любом случае».',
+        url: 'https://github.com/svoozy/deskcontrol/releases/latest/download/DeskControl-Setup-1.6.0.exe',
+        btnText: 'Скачать DeskControl-Setup-1.6.0.exe'
+      },
+      portable: {
+        title: 'DeskControl Portable (Windows)',
+        subtitle: 'Один исполняемый файл · Без установки',
+        icon: 'folder_zip',
+        fileName: 'DeskControl-1.6.0-Portable.exe',
+        desc: 'Портативная сборка работает сразу после запуска. Конфигурация и плагины сохраняются автоматически в папку пользователя.',
+        url: 'https://github.com/svoozy/deskcontrol/releases/latest/download/DeskControl-1.6.0-Portable.exe',
+        btnText: 'Скачать DeskControl-1.6.0-Portable.exe'
+      },
+      mobile: {
+        title: 'Мобильный клиент DeskControl',
+        subtitle: 'Web / PWA клиент + Каталог плагинов',
+        icon: 'smartphone',
+        fileName: 'mobile/index.html & @cntrl_plugins',
+        desc: 'Откройте файл mobile/index.html на смартфоне или перейдите в официальный Telegram-канал с готовыми плагинами .cntrlplugin.',
+        url: 'https://t.me/s/cntrl_plugins',
+        btnText: 'Открыть канал @cntrl_plugins'
+      }
+    };
+
+    function showSiteToast(text) {
+      const toast = document.getElementById('siteToast');
+      toast.textContent = text;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      clearTimeout(window._siteToastTimer);
+      window._siteToastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2800);
+    }
+
+    // Логика интерактивного демо ПК + Смартфон
+    const demoPcLogBox = document.getElementById('demoPcLogBox');
+    const demoConnectCode = document.getElementById('demoConnectCode');
+    const demoMobileStreamCard = document.getElementById('demoMobileStreamCard');
+    const demoPhoneSheetBackdrop = document.getElementById('demoPhoneSheetBackdrop');
+    const demoSheetTitle = document.getElementById('demoSheetTitle');
+    const demoSheetDesc = document.getElementById('demoSheetDesc');
+    const demoSheetInput = document.getElementById('demoSheetInput');
+
+    let currentDemoInputMode = 'steam_launch';
+
+    function appendPcLog(level, source, message) {
+      const now = new Date().toLocaleTimeString('ru-RU');
+      const line = document.createElement('div');
+      const colorClass = level === 'out' ? 'text-emerald-700' : (level === 'accent' ? 'text-blue-700 font-semibold' : 'text-slate-600');
+      line.className = colorClass;
+      line.textContent = `[${now}] [${source}] ${message}`;
+      demoPcLogBox.appendChild(line);
+      demoPcLogBox.scrollTop = demoPcLogBox.scrollHeight;
+    }
+
+    document.getElementById('demoClearLogsBtn').addEventListener('click', () => {
+      demoPcLogBox.innerHTML = '';
+      appendPcLog('info', 'Система', 'Логи очищены');
+    });
+
+    document.getElementById('demoRegenPinBtn').addEventListener('click', () => {
+      const nextPin = Math.floor(100000 + Math.random() * 900000);
+      demoConnectCode.textContent = `C1-c0a80125-8765-${nextPin}`;
+      appendPcLog('accent', 'Auth', `Сгенерирован новый PIN (${nextPin}) и обновлён QR`);
+      showSiteToast('Новый код и PIN сгенерированы');
+    });
+
+    document.getElementById('demoCloseStreamBtn').addEventListener('click', () => {
+      demoMobileStreamCard.classList.add('hidden');
+      appendPcLog('info', 'Screen Stream', 'Трансляция экрана скрыта на смартфоне');
+    });
+
+    function openDemoSheet(mode) {
+      currentDemoInputMode = mode;
+      if (mode === 'steam_launch') {
+        demoSheetTitle.textContent = 'Запуск игры в Steam';
+        demoSheetDesc.textContent = 'Введите числовой AppID (например: 730 для CS2, 570 для Dota 2)';
+        demoSheetInput.placeholder = 'Например: 730';
+        demoSheetInput.value = '730';
+      } else {
+        demoSheetTitle.textContent = 'Поиск в магазине Steam';
+        demoSheetDesc.textContent = 'Введите название игры для поиска на ПК';
+        demoSheetInput.placeholder = 'Например: Terraria';
+        demoSheetInput.value = 'Terraria';
+      }
+      demoPhoneSheetBackdrop.classList.remove('hidden');
+      setTimeout(() => demoSheetInput.focus(), 60);
+    }
+
+    function closeDemoSheet() {
+      demoPhoneSheetBackdrop.classList.add('hidden');
+    }
+
+    document.getElementById('demoSheetCancelBtn').addEventListener('click', closeDemoSheet);
+
+    function submitDemoSheet() {
+      const val = demoSheetInput.value.trim();
+      if (!val) {
+        demoSheetInput.focus();
+        return;
+      }
+      closeDemoSheet();
+
+      if (currentDemoInputMode === 'steam_launch') {
+        const digits = val.match(/\d+/);
+        const appId = digits ? digits[0] : '730';
+        appendPcLog('accent', 'Steam Control', `Старт steam_control/main.py launch ${appId} [ввод: "${val}"]`);
+        appendPcLog('out', 'Steam Control', `Запуск игры Steam AppID=${appId} (steam://rungameid/${appId})`);
+        showSiteToast(`Отправлено на ПК: AppID ${appId}`);
+      } else {
+        appendPcLog('accent', 'Steam Control', `Старт steam_control/main.py search "${val}"`);
+        appendPcLog('out', 'Steam Control', `Открыт поиск Steam: steam://store/search/?term=${encodeURIComponent(val)}`);
+        showSiteToast(`Поиск в Steam: ${val}`);
+      }
+    }
+
+    document.getElementById('demoSheetSubmitBtn').addEventListener('click', submitDemoSheet);
+    demoSheetInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitDemoSheet();
+    });
+
+    document.querySelectorAll('.demo-tile').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        const action = tile.getAttribute('data-demo-action');
+        if (action === 'steam_launch' || action === 'steam_search') {
+          openDemoSheet(action);
+        } else if (action === 'screen_stream') {
+          demoMobileStreamCard.classList.remove('hidden');
+          appendPcLog('accent', 'Screen Stream', 'Запущен захват экрана ПК → передача кадров по WS');
+          showSiteToast('Трансляция экрана запущена');
+        } else if (action === 'notepad') {
+          appendPcLog('accent', 'Блокнот', 'Запуск CMD: notepad.exe');
+          appendPcLog('out', 'Блокнот', 'Процесс notepad.exe успешно запущен (код 0)');
+          showSiteToast('Выполнено: notepad.exe');
+        }
+      });
+    });
+
+    // Копирование и скачивание шаблона manifest.json
+    const sampleManifestJson = JSON.stringify({
+      id: 'steam_control',
+      name: 'Steam Control',
+      version: '1.0.0',
+      author: 'DeskControl',
+      category: 'games',
+      description: 'Запуск игр по AppID и поиск в Steam',
+      modules: [
+        {
+          id: 'launch_app',
+          type: 'input',
+          label: 'Запустить игру по AppID',
+          icon: 'sports_esports',
+          color: '#2563eb',
+          inputTitle: 'Запуск игры в Steam',
+          inputLabel: 'Введите числовой AppID игры (например: 730)',
+          inputPlaceholder: 'Например: 730',
+          args: ['launch', '{value}']
+        }
+      ]
+    }, null, 2);
+
+    document.getElementById('copyManifestBtn').addEventListener('click', () => {
+      const textarea = document.createElement('textarea');
+      textarea.value = sampleManifestJson;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showSiteToast('manifest.json скопирован в буфер обмена');
+    });
+
+    document.getElementById('downloadManifestSampleBtn').addEventListener('click', () => {
+      const blob = new Blob([sampleManifestJson], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'manifest.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showSiteToast('Файл manifest.json сохранён');
+    });
+
+    // Модальное окно скачивания
+    const downloadModal = document.getElementById('downloadModal');
+    const modalIcon = document.getElementById('modalIcon');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalFileName = document.getElementById('modalFileName');
+    const modalPrimaryLink = document.getElementById('modalPrimaryLink');
+    const modalPrimaryBtnText = document.getElementById('modalPrimaryBtnText');
+
+    document.querySelectorAll('.download-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const type = btn.getAttribute('data-download-type');
+        const info = DOWNLOAD_LINKS[type] || DOWNLOAD_LINKS.setup;
+        modalIcon.textContent = info.icon;
+        modalTitle.textContent = info.title;
+        modalSubtitle.textContent = info.subtitle;
+        modalDesc.textContent = info.desc;
+        modalFileName.textContent = info.fileName;
+        modalPrimaryLink.href = info.url;
+        modalPrimaryBtnText.textContent = info.btnText;
+        downloadModal.classList.remove('hidden');
+      });
+    });
+
+    document.getElementById('closeDownloadModalBtn').addEventListener('click', () => {
+      downloadModal.classList.add('hidden');
+    });
+
+    downloadModal.addEventListener('click', (e) => {
+      if (e.target === downloadModal) {
+        downloadModal.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
